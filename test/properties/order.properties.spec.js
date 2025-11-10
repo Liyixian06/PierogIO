@@ -38,6 +38,10 @@ const orderArb = fc.record({
   items: fc.array(orderItemArb, { minLength: 1, maxLength: 5 })
 });
 
+const profileArb = fc.record({
+  tier: tierArb, // 'guest', 'regular', 'vip'
+});
+const couponArb = fc.option(fc.constantFrom('PIEROGI-BOGO', 'FIRST10', 'INVALID'), { nil: undefined });
 
 // ------------------------------------------------------------------------------
 // To test discounts, tax, delivery and total, you will need to add more
@@ -81,6 +85,16 @@ describe('Property-Based Tests for Orders', () => {
     //     { numRuns: 50 } // you can adjust the number of runs as needed
     //   );
     // });
+  it('discount should always be between 0 and subtotal', () => {
+    fc.assert(
+      fc.property(orderArb, profileArb, couponArb, (order, profile, coupon) => {
+        const sub = subtotal(order);
+        const disc = discounts(order, profile, coupon);
+        return Math.abs(disc) <= sub && Number.isInteger(disc);
+      }),
+      { numRuns: 50 }
+    );
+  });
 
   });
 });
